@@ -16,7 +16,7 @@ cd litellm-upgrade-bundle-public
 bash 0-image.sh get litellm-database
 ```
 
-Write the image that runs today: `litellm-database`, `litellm` or `litellm-non_root`. The script downloads the official 1.108.35 image from Docker Hub, pinned by its digest, into the folder `image`. It's between 400 and 650 MB, for linux/amd64.
+Write the image that runs today: `litellm-database`, `litellm` or `litellm-non_root`. The script downloads the official 1.108.35 image from Docker Hub, pinned by its digest, into the folder `image`. It's between 385 and 650 MB, for linux/amd64.
 
 If the image is already in your registry, or if the cluster pulls from Docker Hub by itself, skip the last line and step 3.
 

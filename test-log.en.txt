@@ -1,0 +1,232 @@
+Test log, Dec 31, 2026. Made-up data, official images, Kubernetes 1.34 (k3s 1.34.13), nginx Ingress, Postgres 16.
+The files came from a fresh git clone of this repository.
+Production: LiteLLM 1.91.3, a random master key, no salt key, no models in config.yaml, 300,000 log rows.
+The answers to the questions were typed in and are not shown. Times are UTC.
+
+$ bash 0-image.sh get litellm-database
+OK    image/litellm-database-v1.108.35.tar, 385M
+
+$ bash 0-image.sh push registry.example/myproject/litellm-database:v1.108.35
+OK    registry.example/myproject/litellm-database:v1.108.35
+
+$ bash 1-check.sh   (15:21:29)
+LiteLLM     litellm/litellm, version 1.91.3, 1 pod(s)
+Image       registry.example/litellm/litellm-database:v1.91.3
+New image   registry.example/myproject/litellm-database:v1.108.35
+Database    prod, user litellm, in pod postgres-0
+
+OK    version 1.91.3
+OK    master key, 51 characters. The new LiteLLM gets the same one
+OK    no salt key. Don't add one now
+OK    there is a liveness or startup probe. 4-upgrade.sh takes it out, and 6-finish.sh puts it back
+OK    Postgres 16.16. The whole database: 377 MB. What will be copied, without the logs: 2576 kB. Free disk: 13.3G
+OK    8 keys and 3 models are stored in the database. UI logins count as keys too
+
+A LOOK line has something to do or to know. The guide says what. Next: bash 2-staging.sh
+
+$ bash 2-staging.sh   (15:21:30)
+Building staging in the namespace litellm-staging...
+OK    staging has its own Postgres
+Copying the database without the log rows...
+OK    copied in 1 seconds. Every table has the same number of rows: 8 keys, 3 models
+Starting LiteLLM 1.108.35 on the copy. It updates the tables first...
+      waiting: 0/1 ContainerCreating restarts 0
+OK    LiteLLM is up after 30 seconds
+
+Next: bash 3-compare.sh
+
+$ bash 3-compare.sh   (15:22:05)
+
+For the checks. Nothing you type here is saved. Press Enter to skip a line.
+
+Asking production (1.91.3)...
+Asking staging (1.108.35)...
+
+check                                          production         staging           
+admin login                                    200                200                same
+regular user login                             200                200                same
+login with a wrong password                    401                401                same
+number of models                               3                  3                  same
+your API key, model db-cred                    200                200                same
+a wrong API key                                401                401                same
+DB model db-broken                             200                200                same
+DB model db-cred                               200                200                same
+DB model db-plain                              200                200                same
+number of keys                                 8                  8                  same
+number of teams                                1                  1                  same
+number of users                                2                  2                  same
+
+RESULT: all 12 the same
+
+Your key on production: 200  answer: Hello from the mock
+Your key on staging: 200  answer: Hello from the mock
+
+OK    the same API key works on staging. Next: bash 4-upgrade.sh
+
+$ bash 4-upgrade.sh   (15:22:16)
+
+For the checks. Nothing you type here is saved. Press Enter to skip a line.
+
+Running the checks before the upgrade...
+      admin login	200
+      regular user login	200
+      login with a wrong password	401
+      number of models	3
+      your API key, model db-cred	200
+      a wrong API key	401
+      DB model db-broken	200
+      DB model db-cred	200
+      DB model db-plain	200
+      number of keys	8
+      number of teams	1
+      number of users	2
+
+From here LiteLLM is down until the end, usually a few minutes. Deployment litellm/litellm, 1 pod(s) now.
+OK    0 pods
+Copying the database without the log rows...
+OK    copied in 1 seconds. Every table has the same number of rows: 12 keys, 3 models
+Starting LiteLLM 1.108.35 on the new database. It updates the tables first...
+      waiting: 0/1 ContainerCreating restarts 0
+OK    LiteLLM is up after 25 seconds
+Running the same checks again...
+
+check                                          before, 1.91.3     after, 1.108.35   
+admin login                                    200                200                same
+regular user login                             200                200                same
+login with a wrong password                    401                401                same
+number of models                               3                  3                  same
+your API key, model db-cred                    200                200                same
+a wrong API key                                401                401                same
+DB model db-broken                             200                200                same
+DB model db-cred                               200                200                same
+DB model db-plain                              200                200                same
+number of keys                                 8                  8                  same
+number of teams                                1                  1                  same
+number of users                                2                  2                  same
+
+RESULT: all 12 the same
+
+OK    the upgrade worked. Log in to the UI in the browser too, and then: bash 6-finish.sh
+
+$ bash 5-back.sh   (15:22:59)
+OK    0 pods
+      waiting: 0/1 ContainerCreating restarts 0
+OK    LiteLLM is up after 30 seconds
+
+For the checks. Nothing you type here is saved. Press Enter to skip a line.
+
+check                                          before             now, 1.91.3       
+admin login                                    200                200                same
+regular user login                             200                200                same
+login with a wrong password                    401                401                same
+number of models                               3                  3                  same
+your API key, model db-cred                    200                200                same
+a wrong API key                                401                401                same
+DB model db-broken                             200                200                same
+DB model db-cred                               200                200                same
+DB model db-plain                              200                200                same
+number of keys                                 8                  8                  same
+number of teams                                1                  1                  same
+number of users                                2                  2                  same
+
+RESULT: all 12 the same
+
+LiteLLM is back on the old database. What was created after the upgrade is only in the database 'new'.
+
+$ bash 4-upgrade.sh   (15:23:41)
+
+For the checks. Nothing you type here is saved. Press Enter to skip a line.
+
+Running the checks before the upgrade...
+      admin login	200
+      regular user login	200
+      login with a wrong password	401
+      number of models	3
+      your API key, model db-cred	200
+      a wrong API key	401
+      DB model db-broken	200
+      DB model db-cred	200
+      DB model db-plain	200
+      number of keys	8
+      number of teams	1
+      number of users	2
+
+From here LiteLLM is down until the end, usually a few minutes. Deployment litellm/litellm, 1 pod(s) now.
+OK    0 pods
+Copying the database without the log rows...
+OK    copied in 2 seconds. Every table has the same number of rows: 16 keys, 3 models
+Starting LiteLLM 1.108.35 on the new database. It updates the tables first...
+      waiting: 0/1 ContainerCreating restarts 0
+OK    LiteLLM is up after 25 seconds
+Running the same checks again...
+
+check                                          before, 1.91.3     after, 1.108.35   
+admin login                                    200                200                same
+regular user login                             200                200                same
+login with a wrong password                    401                401                same
+number of models                               3                  3                  same
+your API key, model db-cred                    200                200                same
+a wrong API key                                401                401                same
+DB model db-broken                             200                200                same
+DB model db-cred                               200                200                same
+DB model db-plain                              200                200                same
+number of keys                                 8                  8                  same
+number of teams                                1                  1                  same
+number of users                                2                  2                  same
+
+RESULT: all 12 the same
+
+OK    the upgrade worked. Log in to the UI in the browser too, and then: bash 6-finish.sh
+
+$ bash 6-finish.sh   (15:24:25)
+deployment "litellm" successfully rolled out
+OK    1 pod(s), with the usual probes
+
+Left for you:
+1. In your chart or manifests, write the image registry.example/myproject/litellm-database:v1.108.35
+   and the database name 'new' at the end of DATABASE_URL. Without this, the next deploy goes back to the old one.
+2. Turn Argo CD sync and the HPA back on, if you turned them off.
+3. bash 2-staging.sh delete      staging holds real keys
+4. When you no longer need the way back: rm -r state      it holds a copy of the Deployment
+
+$ bash 5-back.sh   (15:24:46)
+OK    0 pods
+      waiting: 0/1 ContainerCreating restarts 0
+OK    LiteLLM is up after 30 seconds
+
+For the checks. Nothing you type here is saved. Press Enter to skip a line.
+
+check                                          before             now, 1.91.3       
+admin login                                    200                200                same
+regular user login                             200                200                same
+login with a wrong password                    401                401                same
+number of models                               3                  3                  same
+your API key, model db-cred                    200                200                same
+a wrong API key                                401                401                same
+DB model db-broken                             200                200                same
+DB model db-cred                               200                200                same
+DB model db-plain                              200                200                same
+number of keys                                 8                  8                  same
+number of teams                                1                  1                  same
+number of users                                2                  2                  same
+
+RESULT: all 12 the same
+
+LiteLLM is back on the old database. What was created after the upgrade is only in the database 'new'.
+
+$ bash 2-staging.sh delete   (15:25:29)
+Deleting the old staging...
+OK    staging is deleted, with the keys that were in it
+
+The login page through the Ingress during the run (4-upgrade, 5-back, 4-upgrade, 6-finish, 5-back):
+15:21:29 login page through the Ingress: 200
+15:22:23 login page through the Ingress: 503
+15:22:50 login page through the Ingress: 200
+15:23:00 login page through the Ingress: 502
+15:23:01 login page through the Ingress: 503
+15:23:36 login page through the Ingress: 200
+15:23:48 login page through the Ingress: 503
+15:24:16 login page through the Ingress: 200
+15:24:48 login page through the Ingress: 502
+15:24:51 login page through the Ingress: 503
+15:25:24 login page through the Ingress: 200

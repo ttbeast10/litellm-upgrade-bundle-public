@@ -16,7 +16,7 @@ cd litellm-upgrade-bundle-public
 bash 0-image.sh get litellm-database
 ```
 
-כותבים את האימג' שרץ היום: `litellm-database`, `litellm` או `litellm-non_root`. הסקריפט מוריד מ-Docker Hub את האימג' הרשמי של 1.108.35, לפי digest קבוע, לתיקייה `image`. הגודל בין 400 ל-650MB, ל-linux/amd64.
+כותבים את האימג' שרץ היום: `litellm-database`, `litellm` או `litellm-non_root`. הסקריפט מוריד מ-Docker Hub את האימג' הרשמי של 1.108.35, לפי digest קבוע, לתיקייה `image`. הגודל בין 385 ל-650MB, ל-linux/amd64.
 
 אם האימג' כבר נמצא ב-registry, או שהקלאסטר מושך לבד מ-Docker Hub, מדלגים על השורה האחרונה ועל צעד 3.
 
